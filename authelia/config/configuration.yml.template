@@ -1,0 +1,65 @@
+# TEMPLATE — deploy.sh copies this to configuration.yml and substitutes
+# YOURNAME with your DuckDNS subdomain. The session and storage secrets are
+# injected via AUTHELIA_* env vars from the .env file, not stored here.
+# Manual setup (no deploy.sh): copy to configuration.yml, replace YOURNAME,
+# and set AUTHELIA_SESSION_SECRET / AUTHELIA_STORAGE_ENCRYPTION_KEY in the
+# authelia container environment.
+
+server:
+  address: 'tcp://0.0.0.0:9091'
+  endpoints:
+    authz:
+      # Endpoint SWAG's authelia-location.conf calls
+      forward-auth:
+        implementation: 'ForwardAuth'
+
+log:
+  level: 'info'
+
+totp:
+  disable: false
+  issuer: 'webtop.duckdns'
+  digits: 6
+  period: 30
+
+authentication_backend:
+  password_reset:
+    disable: true # no email notifier, so no self-service reset
+  file:
+    path: /config/users_database.yml
+    password:
+      algorithm: argon2
+      argon2:
+        variant: argon2id
+        memory: 65536
+        iterations: 3
+        parallelism: 4
+
+session:
+  name: authelia_session
+  expiration: '1h'
+  inactivity: '15m'
+  remember_me: '30d'
+  cookies:
+    - name: authelia_session
+      domain: 'YOURNAME.duckdns.org'
+      authelia_url: 'https://auth.YOURNAME.duckdns.org'
+      default_redirection_url: 'https://desktop.YOURNAME.duckdns.org'
+
+storage:
+  local:
+    path: /config/db.sqlite3
+
+access_control:
+  default_policy: 'two_factor'
+
+regulation:
+  max_retries: 3
+  find_time: '2m'
+  ban_time: '5m'
+
+# Minimal notifier for startup checks / TOTP registration flows
+notifier:
+  disable_startup_check: false
+  filesystem:
+    filename: /config/notification.txt

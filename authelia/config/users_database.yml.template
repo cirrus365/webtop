@@ -1,0 +1,16 @@
+# TEMPLATE — deploy.sh generates the real users_database.yml with your
+# username and a fresh argon2id hash. For manual setup (no deploy.sh),
+# copy this file to users_database.yml and replace the placeholders.
+#
+# Generate the argon2 hash for YOUR password with:
+#   docker run --rm authelia/authelia:latest \
+#     authelia crypto hash generate argon2 --password 'YOUR-PASSWORD'
+# and paste the full $argon2id$... string below.
+# The username under `users:` must match AUTHELIA_USER in .env.
+
+users:
+  YOURNAME:
+    displayname: 'Your Name'
+    email: 'you@example.com'
+    groups: []
+    password: '$argon2id$v=19$m=65536,t=3,p=4$REPLACE_WITH_GENERATED_HASH'

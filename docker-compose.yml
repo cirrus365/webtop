@@ -1,0 +1,66 @@
+---
+# Web desktop behind SWAG (TLS + Let's Encrypt) and Authelia (2FA).
+# Only port 443 is public. webtop is reachable only on the internal
+# docker network via its plain-HTTP port 3000.
+#
+# Access chain:  browser -> Authelia login + TOTP -> webtop basic auth -> desktop
+
+services:
+  webtop:
+    image: lscr.io/linuxserver/webtop:latest
+    container_name: webtop
+    environment:
+      - PUID=1000
+      - PGID=1000
+      - TZ=Etc/UTC
+      # Inner auth layer (defense in depth — keep it even though Authelia guards the edge)
+      - CUSTOM_USER=${WEBTOP_USER}
+      - PASSWORD=${WEBTOP_PASSWORD}
+      # Only our own origin may open the streaming WebSocket (CSRF guard)
+      - SELKIES_ALLOWED_ORIGINS=https://desktop.${DUCKDNS_SUBDOMAIN}.duckdns.org
+      # Sharing links let a second browser take over the session without auth — disable them
+      - SELKIES_ENABLE_SHARING=false
+      # Set WEBTOP_DISABLE_SUDO=true (e.g. via deploy.sh --disable-sudo) to remove
+      # the passwordless root terminal inside the desktop
+      - DISABLE_SUDO=${WEBTOP_DISABLE_SUDO:-false}
+    volumes:
+      - ./webtop/config:/config
+    expose:
+      - "3000" # NOT published to the host — only reachable through SWAG
+    shm_size: "1gb"
+    restart: unless-stopped
+
+  swag:
+    image: lscr.io/linuxserver/swag:latest
+    container_name: swag
+    cap_add:
+      - NET_ADMIN
+    environment:
+      - PUID=1000
+      - PGID=1000
+      - TZ=Etc/UTC
+      - URL=${DUCKDNS_SUBDOMAIN}.duckdns.org
+      # Wildcard cert covers desktop.* and auth.* without extra work
+      - SUBDOMAINS=wildcard
+      # DNS validation via the DuckDNS API — works even without port 80 open
+      - VALIDATION=duckdns
+      - DUCKDNSTOKEN=${DUCKDNS_TOKEN}
+      - ONLY_SUBDOMAINS=true
+    volumes:
+      - ./swag/config:/config
+    ports:
+      - "443:443" # the only public port
+    restart: unless-stopped
+
+  authelia:
+    image: authelia/authelia:latest
+    container_name: authelia
+    environment:
+      # Both are read natively by Authelia, keeping secrets out of the config files
+      - AUTHELIA_SESSION_SECRET=${AUTHELIA_SESSION_SECRET}
+      - AUTHELIA_STORAGE_ENCRYPTION_KEY=${AUTHELIA_STORAGE_ENCRYPTION_KEY}
+    volumes:
+      - ./authelia/config:/config
+    expose:
+      - "9091" # internal only, proxied at auth.<subdomain>.duckdns.org
+    restart: unless-stopped
