@@ -4,7 +4,7 @@ A full Linux desktop in your browser, on your own VPS, behind real
 authentication. One paste, from bare metal to logged in:
 
 ```bash
-curl -sSL https://raw.githubusercontent.com/cirrus365/debian-cloud-desktop/main/install.sh | bash
+curl -sSL https://raw.githubusercontent.com/cirrus365/webtop/main/install.sh | bash
 ```
 
 ## What you get
