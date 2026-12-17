@@ -48,8 +48,10 @@ services:
       - TZ=Etc/UTC
       - URL=${PROXY_DOMAIN}
       # duckdns: wildcard cert covers desktop.* and auth.*
-      # noipat:  no subdomains, cert is issued for the hostname itself
-      - SUBDOMAINS=${SWAG_SUBDOMAINS:-wildcard}
+      # noipat:  leave empty — cert is issued for the hostname itself.
+      #          (NB: SWAG has no "none" keyword; SUBDOMAINS=none would
+      #          request a bogus cert for none.<domain>.)
+      - SUBDOMAINS=${SWAG_SUBDOMAINS}
       # duckdns: DNS validation via the DuckDNS API (no port 80 needed)
       # noipat:  HTTP validation (needs port 80 reachable)
       - VALIDATION=${SWAG_VALIDATION:-duckdns}

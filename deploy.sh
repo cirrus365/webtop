@@ -324,7 +324,8 @@ else
 NOIP_UPDATE_URL=${NOIP_UPDATE_URL}
 DDNS_INTERVAL=21600
 SWAG_VALIDATION=http
-SWAG_SUBDOMAINS=none
+# empty = no subdomains; never "none" (SWAG treats it as a literal name)
+SWAG_SUBDOMAINS=
 SWAG_ONLY_SUBDOMAINS=false
 EOF
 fi
