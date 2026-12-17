@@ -9,10 +9,20 @@ curl -sSL https://raw.githubusercontent.com/cirrus365/webtop/main/install.sh | b
 
 ## What you get
 
+**DuckDNS mode** (subdomains, wildcard cert via DNS validation):
+
 ```
 Browser ──443──> SWAG (Let's Encrypt TLS)
                    ├─ auth.<sub>.duckdns.org   -> Authelia (login + TOTP 2FA)
                    └─ desktop.<sub>.duckdns.org -> Authelia check -> webtop:3000
+```
+
+**noip.at mode** (single hostname, HTTP cert validation):
+
+```
+Browser ──80/443──> SWAG (Let's Encrypt TLS)
+                      └─ <host>.noip.at ─┬─ /auth/ -> Authelia (login + TOTP 2FA)
+                                         └─ /      -> Authelia check -> webtop:3000
 ```
 
 - **[webtop](https://docs.linuxserver.io/images/docker-webtop/)** (LinuxServer.io) — full Ubuntu desktop streamed to any modern browser. Ports 3000/3001 are **never** published; webtop is only reachable through the reverse proxy.
@@ -27,8 +37,9 @@ effectively has root on that container. Use strong, unique passwords.
 
 - A VPS with **Debian or Ubuntu** (fresh is fine — Docker is installed for you)
 - Root access
-- A free **[DuckDNS](https://www.duckdns.org)** subdomain pointing at the VPS
-  (sign in, add a subdomain, copy the token from the top of the page)
+- A free dynamic-DNS hostname from either:
+  - **[DuckDNS](https://www.duckdns.org)** — sign in, add a subdomain, copy the token from the top of the page (the default, and the most automated path), or
+  - **[noip.at](https://noip.at)** — register a hostname, then copy your personal **update URL** from your noip.at account (the same one you use for the manual `curl` IP update)
 
 ## Usage
 
@@ -57,12 +68,39 @@ Passwords omitted in `--yes` mode are generated randomly and printed at the
 end (and stored in `.env`). Add `--disable-sudo` to remove the passwordless
 root terminal inside the desktop.
 
+### Using noip.at instead of DuckDNS
+
+```bash
+curl -sSL https://raw.githubusercontent.com/cirrus365/webtop/main/install.sh | \
+  bash -s -- --provider noipat --subdomain myname \
+             --update-url "https://noip.at/update?u=...&p=..." --yes
+```
+
+(Interactive mode works too — choose `2` at the provider prompt and paste
+your update URL when asked. The URL is the one noip.at shows in your account
+for the manual IP update.)
+
+How noip.at mode differs:
+
+- **Single hostname** — noip.at hostnames cannot have subdomains, so the
+  desktop is at `https://<host>/` and the **Authelia login lives at
+  `https://<host>/auth/`** instead of a separate `auth.` subdomain.
+- **Certificate via HTTP validation** — port 80 must be reachable on the
+  VPS (it is published by the stack for this purpose).
+- **Keep-alive updater** — noip.at deletes hosts that are inactive for 90
+  days. A small `ddns-updater` sidecar container pings your update URL every
+  6 hours (`DDNS_INTERVAL` in `.env`, in seconds), keeping the host active
+  and the IP fresh. The first update also runs during deployment, so your
+  manual curl afterwards is not needed.
+
 ### All flags (install.sh + deploy.sh)
 
 | Flag | Meaning |
 |---|---|
-| `--subdomain NAME` | DuckDNS subdomain (`mydesktop` → `mydesktop.duckdns.org`) |
-| `--token TOKEN` | DuckDNS account token |
+| `--provider duckdns\|noipat` | DNS provider (default: guessed from hostname suffix, else `duckdns`) |
+| `--subdomain NAME` | hostname part: `mydesktop` → `mydesktop.duckdns.org`, or `myname` → `myname.noip.at` |
+| `--token TOKEN` | DuckDNS account token (DuckDNS only) |
+| `--update-url URL` | your noip.at update URL (noip.at only) |
 | `--authelia-user NAME` | Authelia login username (default `admin`) |
 | `--authelia-password PW` | Authelia password (default: random) |
 | `--webtop-user NAME` | webtop basic-auth username (default `webtop`) |
@@ -90,18 +128,24 @@ images and keeps all credentials**. To redo configuration from scratch:
 
 ## First login
 
-1. Browse to `https://desktop.<sub>.duckdns.org`
-2. Authelia login: your username + password
-3. First time only: register a **TOTP device** — scan the QR with any
+**DuckDNS:** browse to `https://desktop.<sub>.duckdns.org`
+
+**noip.at:** browse to `https://<host>/` (login portal at `https://<host>/auth/`)
+
+Then:
+
+1. Authelia login: your username + password
+2. First time only: register a **TOTP device** — scan the QR with any
    authenticator app (Aegis, Google Authenticator, 1Password…)
-4. webtop's own basic-auth prompt: webtop user + password
-5. Desktop appears. Subsequent logins stay valid ~30 days.
+3. webtop's own basic-auth prompt: webtop user + password
+4. Desktop appears. Subsequent logins stay valid ~30 days.
 
 ## Security notes
 
-- Only port 443 is open; `SELKIES_ALLOWED_ORIGINS` pins the streaming
-  socket to your own origin; session sharing links are disabled (they
-  bypass auth upstream).
+- Only ports 80/443 are open (80 serves HTTP→HTTPS redirect and, in noip.at
+  mode, Let's Encrypt HTTP validation); `SELKIES_ALLOWED_ORIGINS` pins the
+  streaming socket to your own origin; session sharing links are disabled
+  (they bypass auth upstream).
 - Authelia bans after 3 failed attempts in 2 minutes.
 - `DISABLE_SUDO=true` (via `--disable-sudo`) removes passwordless sudo
   inside the desktop.
@@ -127,14 +171,14 @@ sudo rm -rf /opt/webtop-stack
   a plain-HTTP page. Confirm you're on `https://` and check SWAG's shared
   `proxy.conf` passes `Upgrade` headers (its bundled conf does).
 - **Authelia "bad request" on redirect**: the `domain:`/`authelia_url:`
-  values in `authelia/config/configuration.yml` don't match your subdomain —
+  values in `authelia/config/configuration.yml` don't match your hostname —
   re-run with `--reset`.
-- **Authelia endpoint 404 in SWAG logs**: SWAG ships `authelia-location.conf`
-  and `authelia-server.conf` under `<install-dir>/swag/config/nginx/`. If
-  your SWAG version calls a different endpoint path than `forward-auth`,
-  open `authelia-location.conf`, check its `proxy_pass` URL, and rename the
-  matching key under `server.endpoints.authz:` in
-  `authelia/config/configuration.yml`.
+- **Authelia 404 in SWAG logs**: SWAG's bundled snippet calls
+  `/api/authz/auth-request`, which is one of Authelia's default authz
+  endpoints. If a very new Authelia or SWAG version changes the endpoint
+  name, open `<install-dir>/swag/config/nginx/authelia-location.conf`,
+  check the `proxy_pass` URL, and align it with the authz endpoint
+  documented in Authelia's "Server Authz Endpoints" guide.
 - **Cert failed**: check `docker logs swag`; confirm the DuckDNS token and
   that `<sub>.duckdns.org` resolves to the VPS IP (`dig <sub>.duckdns.org`).
 

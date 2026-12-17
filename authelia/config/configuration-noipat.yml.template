@@ -1,0 +1,64 @@
+# Authelia configuration — noip.at / single-hostname mode.
+# TEMPLATE — deploy.sh copies this to configuration.yml and substitutes
+# YOURHOST with your full hostname (e.g. myname.noip.at).
+#
+# The session and storage secrets are injected via AUTHELIA_* env vars
+# from the .env file, not stored here.
+#
+# Key difference from the DuckDNS template: Authelia listens at
+# tcp://:9091/auth so the portal is served under /auth on the same
+# hostname as the desktop (noip.at hostnames cannot have subdomains).
+
+server:
+  address: 'tcp://0.0.0.0:9091/auth'
+
+log:
+  level: 'info'
+
+totp:
+  disable: false
+  issuer: 'webtop.noip.at'
+  digits: 6
+  period: 30
+
+authentication_backend:
+  password_reset:
+    disable: true # no email notifier, so no self-service reset
+  file:
+    path: /config/users_database.yml
+    password:
+      algorithm: argon2
+      argon2:
+        variant: argon2id
+        memory: 65536
+        iterations: 3
+        parallelism: 4
+
+session:
+  name: authelia_session
+  expiration: '1h'
+  inactivity: '15m'
+  remember_me: '30d'
+  cookies:
+    - name: authelia_session
+      domain: 'YOURHOST'
+      authelia_url: 'https://YOURHOST/auth'
+      default_redirection_url: 'https://YOURHOST'
+
+storage:
+  local:
+    path: /config/db.sqlite3
+
+access_control:
+  default_policy: 'two_factor'
+
+regulation:
+  max_retries: 3
+  find_time: '2m'
+  ban_time: '5m'
+
+# Minimal notifier for startup checks / TOTP registration flows
+notifier:
+  disable_startup_check: false
+  filesystem:
+    filename: /config/notification.txt

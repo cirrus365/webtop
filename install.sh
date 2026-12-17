@@ -14,7 +14,9 @@
 #   --dir PATH        install location (default: /opt/webtop-stack)
 #   --branch NAME     repo branch/tag to fetch (default: main)
 #   --src PATH        (internal) use stack files from this directory
-#   Everything else is forwarded to deploy.sh (see deploy.sh --help).
+#   Everything else is forwarded to deploy.sh — notably:
+#   --provider duckdns|noipat, --subdomain NAME, --token TOKEN,
+#   --update-url URL, --yes, --disable-sudo (see deploy.sh --help).
 #
 # Run from a clone without piping:
 #   sudo ./install.sh          (same behavior, uses the local files)
@@ -50,7 +52,7 @@ while [[ $# -gt 0 ]]; do
     --dir)    INSTALL_DIR="$2"; shift 2 ;;
     --branch) BRANCH="$2";      shift 2 ;;
     --src)    DCD_SRC="$2";     shift 2 ;;
-    --subdomain|--token|--authelia-user|--authelia-password|--webtop-user|--webtop-password)
+    --subdomain|--token|--update-url|--authelia-user|--authelia-password|--webtop-user|--webtop-password|--provider)
       PASSTHROUGH+=("$1" "$2"); shift 2 ;;
     --yes|--reset|--skip-duckdns|--disable-sudo)
       PASSTHROUGH+=("$1");      shift ;;

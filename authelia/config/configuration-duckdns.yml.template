@@ -7,11 +7,8 @@
 
 server:
   address: 'tcp://0.0.0.0:9091'
-  endpoints:
-    authz:
-      # Endpoint SWAG's authelia-location.conf calls
-      forward-auth:
-        implementation: 'ForwardAuth'
+  # Authelia ships default authz endpoints (auth-request, forward-auth,
+  # legacy) — SWAG's bundled snippets use /api/authz/auth-request.
 
 log:
   level: 'info'
