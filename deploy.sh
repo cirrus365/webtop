@@ -177,7 +177,7 @@ fi
 # ===========================================================================
 # FRESH CONFIGURE
 # ===========================================================================
-bold "debian-cloud-desktop — configuration"
+bold "webtop — configuration"
 
 # -- subdomain --------------------------------------------------------------
 require_or_prompt SUBDOMAIN "DuckDNS subdomain (e.g. 'mydesktop' for mydesktop${DOMAIN_SUFFIX}): " || \

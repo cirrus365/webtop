@@ -1,8 +1,8 @@
 #!/usr/bin/env bash
 # ============================================================================
-# debian-cloud-desktop — one-paste installer
+# webtop — one-paste installer
 #
-#   curl -sSL https://raw.githubusercontent.com/cirrus365/debian-cloud-desktop/main/install.sh | bash
+#   curl -sSL https://raw.githubusercontent.com/cirrus365/webtop/main/install.sh | bash
 #
 # Works on a fresh Debian/Ubuntu VPS. Requires nothing pre-installed except
 # root. Installs Docker if missing, fetches the stack files, generates all
@@ -21,7 +21,7 @@
 # ============================================================================
 set -euo pipefail
 
-REPO="cirrus365/debian-cloud-desktop"
+REPO="cirrus365/webtop"
 DEFAULT_DIR="/opt/webtop-stack"
 
 # Preserve the original arguments before parsing consumes them — the
@@ -98,7 +98,7 @@ fi
 
 SCRIPT_DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
 
-bold "debian-cloud-desktop — installer"
+bold "webtop — installer"
 warn "This deploys a full remote desktop with passwordless sudo inside the"
 warn "container. Anyone who passes the login screens effectively gets root on"
 warn "the box — use a strong password and never reuse it elsewhere."

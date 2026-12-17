@@ -1,4 +1,4 @@
-# debian-cloud-desktop
+# webtop
 
 A full Linux desktop in your browser, on your own VPS, behind real
 authentication. One paste, from bare metal to logged in:
@@ -49,7 +49,7 @@ generated passwords somewhere safe.
 Supply everything via flags so nothing prompts:
 
 ```bash
-curl -sSL https://raw.githubusercontent.com/cirrus365/debian-cloud-desktop/main/install.sh | \
+curl -sSL https://raw.githubusercontent.com/cirrus365/webtop/main/install.sh | \
   bash -s -- --subdomain mydesktop --token YOUR-DUCKDNS-TOKEN --yes
 ```
 
@@ -77,8 +77,8 @@ root terminal inside the desktop.
 ### Manual (no piping)
 
 ```bash
-git clone https://github.com/cirrus365/debian-cloud-desktop.git
-cd debian-cloud-desktop
+git clone https://github.com/cirrus365/webtop.git
+cd webtop
 sudo ./deploy.sh
 ```
 
