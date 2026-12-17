@@ -35,7 +35,7 @@ effectively has root on that container. Use strong, unique passwords.
 ### One paste (interactive)
 
 ```bash
-curl -sSL https://raw.githubusercontent.com/cirrus365/debian-cloud-desktop/main/install.sh | bash
+curl -sSL https://raw.githubusercontent.com/cirrus365/webtop/main/install.sh | bash
 ```
 
 The installer asks for your DuckDNS subdomain + token and your login
