@@ -334,6 +334,7 @@ cat >> .env <<EOF
 WEBTOP_USER=${WEBTOP_USER}
 WEBTOP_PASSWORD=${WEBTOP_PASSWORD}
 AUTHELIA_USER=${AUTHELIA_USER}
+AUTHELIA_PASSWORD=${AUTHELIA_PASSWORD}
 AUTHELIA_SESSION_SECRET=${SESSION_SECRET}
 AUTHELIA_STORAGE_ENCRYPTION_KEY=${STORAGE_KEY}
 WEBTOP_DISABLE_SUDO=${DISABLE_SUDO}
@@ -436,9 +437,9 @@ info "Desktop:  ${DESKTOP_URL}"
 info "Login:    ${AUTH_URL} — Authelia user '${AUTHELIA_USER}' (+ TOTP on first login)"
 info "Then:     webtop basic auth  user '${WEBTOP_USER}'  password '${WEBTOP_PASSWORD}'"
 if [[ "${GENERATED_AUTHELIA_PW:-0}" == "1" ]]; then
-  info "Note: the Authelia password was RANDOMLY GENERATED — save it now"
-  info "      (it is in ${SCRIPT_DIR}/.env)."
+  info "Authelia password (RANDOMLY GENERATED — save it now): '${AUTHELIA_PASSWORD}'"
 fi
+info "(Both passwords are also stored in ${SCRIPT_DIR}/.env)"
 info "Credentials file: ${SCRIPT_DIR}/.env"
 if [[ "$PROVIDER" == "noipat" ]]; then
   info "noip.at:  the ddns-updater sidecar pings noip.at every few hours"
