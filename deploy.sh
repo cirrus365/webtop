@@ -450,6 +450,22 @@ else
 fi
 
 # ---------------------------------------------------------------------------
+# 8. If a Let's Encrypt cert was just issued, make nginx pick it up.
+#    On a fresh start SWAG serves its self-signed fallback first and certbot
+#    completes afterwards — without a reload the browser keeps seeing the
+#    self-signed certificate even though the real one is on disk.
+# ---------------------------------------------------------------------------
+CERT_DIR="$(find swag/config/etc/letsencrypt/live -maxdepth 1 -mindepth 1 -type d 2>/dev/null | head -n 1 || true)"
+if [[ -n "$CERT_DIR" && -f "$CERT_DIR/fullchain.pem" ]]; then
+  info "Let's Encrypt certificate detected — reloading SWAG…"
+  if docker exec swag nginx -s reload 2>/dev/null; then
+    ok "SWAG reloaded with the issued certificate"
+  else
+    warn "Could not reload SWAG — it will pick the cert up on its next restart or renewal."
+  fi
+fi
+
+# ---------------------------------------------------------------------------
 # Summary
 # ---------------------------------------------------------------------------
 echo
