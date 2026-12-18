@@ -428,18 +428,47 @@ bold "Starting containers…"
 docker compose "${COMPOSE_ARGS[@]+"${COMPOSE_ARGS[@]}"}" up -d
 
 # ---------------------------------------------------------------------------
+# 7. Seed the TOTP configuration so first login asks for a code immediately
+#    (without this, Authelia demands identity verification via a one-time
+#    code that — with no mail server — lands in a file on the VPS)
+# ---------------------------------------------------------------------------
+info "Waiting for Authelia to become healthy…"
+for _ in $(seq 1 30); do
+  STATE="$(docker inspect --format "{{.State.Health.Status}}" authelia 2>/dev/null || echo unknown)"
+  [[ "$STATE" == "healthy" ]] && break
+  sleep 2
+done
+TOTP_OUTPUT="$(docker exec authelia authelia storage user totp generate "$AUTHELIA_USER" --issuer "webtop.${PROVIDER}" -p /config/first-totp-qr.png 2>&1)" || true
+TOTP_SECRET="$(echo "$TOTP_OUTPUT" | grep -oE "secret=[A-Z2-7]+" | head -n 1 | cut -d= -f 2)"
+if [[ -n "$TOTP_SECRET" ]]; then
+  ok "TOTP seeded for '${AUTHELIA_USER}'"
+  chmod 600 authelia/config/first-totp-qr.png 2>/dev/null || true
+else
+  # Fails without --force if a config already exists — protects an already
+  # enrolled device on re-runs
+  warn "TOTP config already exists for '${AUTHELIA_USER}' — left untouched."
+fi
+
+# ---------------------------------------------------------------------------
 # Summary
 # ---------------------------------------------------------------------------
 echo
 bold "═══════════════════════════════════════════════════════════"
 ok "Deployed! Login URLs:"
 info "Desktop:  ${DESKTOP_URL}"
-info "Login:    ${AUTH_URL} — Authelia user '${AUTHELIA_USER}' (+ TOTP on first login)"
+info "Login:    ${AUTH_URL} — Authelia user '${AUTHELIA_USER}' + password + TOTP code"
 info "Then:     webtop basic auth  user '${WEBTOP_USER}'  password '${WEBTOP_PASSWORD}'"
 if [[ "${GENERATED_AUTHELIA_PW:-0}" == "1" ]]; then
   info "Authelia password (RANDOMLY GENERATED — save it now): '${AUTHELIA_PASSWORD}'"
 fi
 info "(Both passwords are also stored in ${SCRIPT_DIR}/.env)"
+if [[ -n "${TOTP_SECRET:-}" ]]; then
+  echo
+  info "2FA setup key — add to your authenticator app (SHA1, 6 digits, 30s):"
+  info "  $TOTP_SECRET"
+  info "Or scan the QR saved at: ${SCRIPT_DIR}/authelia/config/first-totp-qr.png"
+  info "(delete the PNG once enrolled)"
+fi
 info "Credentials file: ${SCRIPT_DIR}/.env"
 if [[ "$PROVIDER" == "noipat" ]]; then
   info "noip.at:  the ddns-updater sidecar pings noip.at every few hours"

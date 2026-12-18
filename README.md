@@ -135,10 +135,18 @@ images and keeps all credentials**. To redo configuration from scratch:
 Then:
 
 1. Authelia login: your username + password
-2. First time only: register a **TOTP device** — scan the QR with any
-   authenticator app (Aegis, Google Authenticator, 1Password…)
+2. **2FA**: enter the 6-digit code from your authenticator app. The setup key
+   was printed at deploy time (and a QR saved to
+   `<install-dir>/authelia/config/first-totp-qr.png` — scan it, or use
+   "Enter a setup key": SHA1, 6 digits, 30s).
 3. webtop's own basic-auth prompt: webtop user + password
 4. Desktop appears. Subsequent logins stay valid ~30 days.
+
+No registration dance: the TOTP configuration is seeded server-side during
+deployment. (If you ever need to re-enroll a device, Authelia's
+identity-verification one-time code is written to
+`<install-dir>/authelia/config/notification.txt` on the VPS — see
+troubleshooting below.)
 
 ## Security notes
 
