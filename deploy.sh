@@ -392,6 +392,12 @@ EOF
 chmod 600 authelia/config/users_database.yml
 ok "users_database.yml: user '${AUTHELIA_USER}' configured"
 
+# A fresh configuration means a fresh storage encryption key — any existing
+# database is unreadable with it and would crash Authelia at startup.
+# The DB only holds sessions/TOTP registrations; users live in the YAML above.
+rm -f authelia/config/db.sqlite3
+ok "Cleared any stale Authelia database"
+
 # ---------------------------------------------------------------------------
 # 5. Update the DDNS A record
 # ---------------------------------------------------------------------------
