@@ -173,6 +173,12 @@ sudo rm -rf /opt/webtop-stack
 - **Authelia "bad request" on redirect**: the `domain:`/`authelia_url:`
   values in `authelia/config/configuration.yml` don't match your hostname —
   re-run with `--reset`.
+- **No QR code when registering TOTP**: Authelia verifies your identity with
+  a one-time code before registering a device. This stack has no mail
+  server, so the "email" (containing the code) is written to
+  `<install-dir>/authelia/config/notification.txt` on the VPS. Read it with:
+  `ssh root@<vps> "grep -A2 'one-time code' /opt/webtop-stack/authelia/config/notification.txt"`
+  and type the code into the browser prompt — the QR screen then appears.
 - **Authelia 404 in SWAG logs**: SWAG's bundled snippet calls
   `/api/authz/auth-request`, which is one of Authelia's default authz
   endpoints. If a very new Authelia or SWAG version changes the endpoint
