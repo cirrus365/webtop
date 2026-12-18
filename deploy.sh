@@ -438,7 +438,7 @@ for _ in $(seq 1 30); do
   [[ "$STATE" == "healthy" ]] && break
   sleep 2
 done
-TOTP_OUTPUT="$(docker exec authelia authelia storage user totp generate "$AUTHELIA_USER" --issuer "webtop.${PROVIDER}" -p /config/first-totp-qr.png 2>&1)" || true
+TOTP_OUTPUT="$(docker exec authelia authelia storage user totp generate "$AUTHELIA_USER" --issuer "$FULL_DOMAIN" -p /config/first-totp-qr.png 2>&1)" || true
 TOTP_SECRET="$(echo "$TOTP_OUTPUT" | grep -oE "secret=[A-Z2-7]+" | head -n 1 | cut -d= -f 2)"
 if [[ -n "$TOTP_SECRET" ]]; then
   ok "TOTP seeded for '${AUTHELIA_USER}'"
